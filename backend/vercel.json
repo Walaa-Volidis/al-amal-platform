@@ -1,9 +1,10 @@
 {
   "version": 2,
-  "buildCommand": "echo skipped",
-  "outputDirectory": ".",
+  "buildCommand": "npx prisma generate",
+  "outputDirectory": "public",
   "rewrites": [
-    { "source": "/(.*)", "destination": "/api" }
+    { "source": "/api/(.*)", "destination": "/api" },
+    { "source": "/uploads/(.*)", "destination": "/api" }
   ],
   "functions": {
     "api/index.js": {
