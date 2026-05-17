@@ -1,7 +1,13 @@
 {
   "version": 2,
-  "buildCommand": "npx prisma generate",
+  "buildCommand": "echo skipped",
+  "outputDirectory": ".",
   "rewrites": [
     { "source": "/(.*)", "destination": "/api" }
-  ]
+  ],
+  "functions": {
+    "api/index.js": {
+      "maxDuration": 30
+    }
+  }
 }
