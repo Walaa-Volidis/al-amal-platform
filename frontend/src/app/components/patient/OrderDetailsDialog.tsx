@@ -53,7 +53,7 @@ export const OrderDetailsDialog = ({ open, onOpenChange }: OrderDetailsDialogPro
                 </div>
                 <div className="text-right space-x-5 flex">
                   <p className="text-sm text-muted-foreground">الجنس:</p>
-                  <p className="font-medium text-foreground">{requestDetails?.gender ==='FEMALE' ? 'ذكر':'أنثى'}</p>
+                  <p className="font-medium text-foreground">{requestDetails?.gender === 'MALE' ? 'ذكر' : 'أنثى'}</p>
                 </div>
                 <div className="text-right space-x-5 flex">
                   <p className="text-sm text-muted-foreground">المدينة:</p>

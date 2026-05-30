@@ -85,6 +85,8 @@ export const createCampaignHandler = async (req, res) => {
   try {
     const data = {
       ...req.body,
+      description: req.body.description || "",
+      image: req.body.image || "",
       collected_amount: req.body.collected_amount || 0,
       status: req.body.status || "ACTIVE",
       start_date: new Date(req.body.start_date),
