@@ -39,6 +39,8 @@ app.use(cookieParser());
 
 app.use("/uploads", express.static("uploads"));
 
+app.get("/api/health", (req, res) => res.json({ ok: true }));
+
 app.use("/api/organizations", organizationRoutes);
 
 app.use("/api/otp", otpRoutes);
