@@ -1,5 +1,5 @@
-export default function NewCampaignPage({ params }: { params: { id: string } }) {
-  const { id } = params;
+export default async function NewCampaignPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   return (
     <main dir="rtl" className="space-y-4">
       <h1 className="text-xl font-bold text-[#1A2954]">إضافة حملة جديدة</h1>

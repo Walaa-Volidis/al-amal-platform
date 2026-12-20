@@ -28,9 +28,10 @@ async function getRecentRequests(orgId: string): Promise<RequestItem[]> {
 export default async function RequestsPage({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
-  const items = await getRecentRequests(params.id);
+  const { id } = await params;
+  const items = await getRecentRequests(id);
 
   return (
     <main dir="rtl" className="space-y-4">

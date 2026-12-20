@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { donationSchema, DonationFormData } from '@/app/validation/donation';
+import type { Stripe, StripeCardElement } from '@stripe/stripe-js';
 
 interface ErrorState {
   message: string;
@@ -14,8 +15,8 @@ export const useDonationForm = () => {
   const handleDonate = async (
     data: DonationFormData,
     campaignId: number,
-    card: any,
-    stripe: any
+    card: StripeCardElement,
+    stripe: Stripe
   ) => {
     setLoading(true);
     setError(null);
@@ -65,7 +66,7 @@ export const useDonationForm = () => {
         }
       );
       if (paymentResult.error) {
-        setError({ message: paymentResult.error.message, color: 'red' });
+        setError({ message: paymentResult.error.message ?? 'حدث خطأ أثناء الدفع', color: 'red' });
         return false;
       }
       const createDonationRes = await fetch(

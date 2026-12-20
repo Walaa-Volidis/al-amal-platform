@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { API_BASE } from "@/lib/api";
 
 type Documents = {
   registrationUrl: string | null;
@@ -13,7 +14,7 @@ export default function DocumentsSection({ orgId }: { orgId: string }) {
   useEffect(() => {
     async function fetchDocs() {
       const res = await fetch(
-        `http://localhost:5000/api/organizations/${orgId}/documents`
+        `${API_BASE}/api/organizations/${orgId}/documents`
       );
       const data: Documents = await res.json();
       setDocs(data);

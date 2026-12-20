@@ -34,8 +34,8 @@ export const useCampigns = () => {
         if (!res.ok) throw new Error('فشل في جلب الحملات');
         const data = await res.json();
         setCampaigns(data);
-      } catch (err: any) {
-        console.error(err.message);
+      } catch (err) {
+        console.error(err instanceof Error ? err.message : err);
       } finally {
         setLoading(false);
       }
