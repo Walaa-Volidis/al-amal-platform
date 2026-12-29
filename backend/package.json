@@ -8,6 +8,7 @@
     "start": "node src/index.js",
     "seed": "node src/scripts/seed.js",
     "org": "node src/scripts/organizations.js",
+    "fake-donation": "node src/scripts/fake-donation.js",
     "postinstall": "prisma generate"
   },
   "engines": {

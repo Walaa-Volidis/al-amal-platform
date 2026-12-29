@@ -1,0 +1,135 @@
+# Local development only: the passwords below are fixed and public.
+# Every port is bound to 127.0.0.1, so nothing is reachable from the network.
+name: al-amal
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: alamal
+      POSTGRES_PASSWORD: alamal
+      POSTGRES_DB: alamal
+    ports:
+      - "127.0.0.1:${DB_PORT:-55432}:5432"
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      # -h: during first start Postgres briefly runs on its socket only.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "alamal"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Catches every email the app sends. Read the login codes at http://localhost:8025
+  mail:
+    image: axllent/mailpit:v1.35.1
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: 1
+      MP_SMTP_AUTH_ALLOW_INSECURE: 1
+    ports:
+      - "127.0.0.1:${MAIL_PORT:-8025}:8025"
+
+  # S3-compatible storage. A bucket is a folder in /data.
+  storage:
+    image: versity/versitygw:v1.12.0
+    entrypoint: ["sh", "-c", "mkdir -p /data/alamal && exec versitygw posix /data"]
+    environment:
+      ROOT_ACCESS_KEY: alamal
+      ROOT_SECRET_KEY: alamal-secret
+      VGW_PORT: ":${STORAGE_PORT:-9000}"
+      VGW_CORS_ALLOW_ORIGIN: "http://localhost:${WEB_PORT:-3000}"
+    ports:
+      - "127.0.0.1:${STORAGE_PORT:-9000}:${STORAGE_PORT:-9000}"
+    volumes:
+      - storage:/data
+    networks:
+      default:
+        # Upload links are signed for one address, which has to work from both the
+        # browser and the backend container. Browsers send *.localhost to this
+        # machine; inside the network this alias points to the container.
+        aliases:
+          - storage.localhost
+
+  backend:
+    build: ./backend
+    init: true
+    depends_on:
+      db:
+        condition: service_healthy
+      mail:
+        condition: service_started
+      storage:
+        condition: service_started
+    environment:
+      NODE_ENV: development
+      PORT: 5000
+      DATABASE_URL: postgresql://alamal:alamal@db:5432/alamal
+      DIRECT_URL: postgresql://alamal:alamal@db:5432/alamal
+      JWT_SECRET: local-development-only
+      FRONTEND_BASE_URL: http://localhost:${WEB_PORT:-3000}
+      SMTP_HOST: mail
+      SMTP_PORT: 1025
+      EMAIL_USER: noreply@alamal.test
+      EMAIL_PASS: unused
+      S3_ENDPOINT: http://storage.localhost:${STORAGE_PORT:-9000}
+      AWS_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: alamal
+      AWS_SECRET_ACCESS_KEY: alamal-secret
+      S3_BUCKET_NAME: alamal
+      # The defaults are enough for `npm run fake-donation`. The card form needs real test keys.
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-sk_test_unused}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-whsec_local_development_only}
+    ports:
+      - "127.0.0.1:${API_PORT:-5050}:5000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5000/api/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+    develop:
+      watch:
+        - action: sync
+          path: ./backend/src
+          target: /app/src
+          ignore:
+            - generated/
+        - action: rebuild
+          path: ./backend/prisma
+        - action: rebuild
+          path: ./backend/package-lock.json
+
+  frontend:
+    build: ./frontend
+    init: true
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      # Used by the Next.js server, so this is the address inside the network.
+      API_ORIGIN: http://backend:5000
+      NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${STRIPE_PUBLISHABLE_KEY:-pk_test_REPLACE_ME}
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
+    develop:
+      watch:
+        - action: sync
+          path: ./frontend/src
+          target: /app/src
+        - action: sync
+          path: ./frontend/public
+          target: /app/public
+        - action: rebuild
+          path: ./frontend/package-lock.json
+
+  # Forwards Stripe test events to the backend, which is how donations get recorded.
+  # Only starts with: docker compose --profile stripe up
+  stripe:
+    image: stripe/stripe-cli:v1.57.0
+    profiles: [stripe]
+    command: listen --events payment_intent.succeeded,charge.refunded --forward-to backend:5000/api/stripe/webhook
+    environment:
+      STRIPE_API_KEY: ${STRIPE_SECRET_KEY:-}
+
+volumes:
+  db:
+  storage:
